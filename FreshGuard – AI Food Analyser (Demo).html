@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FreshGuard – AI Food Analyser (Demo)</title>
+<meta name="claude:search" content="FreshGuard is a mobile-style food safety app demo. Upload a food photo or search a food to get a simulated safety score, additive and allergen flags, and nutrition. It has history, profile, compare and an ingredient glossary, in green with light and dark themes. Similar to Yuka or Open Food Facts.">
+<style>
+:root{--bg:#f2f6f2;--card:#fff;--tx:#17231a;--mu:#53655a;--pr:#1b6e38;--on:#fff;--bd:#d9e2da;--g:#1b7a3e;--y:#9a6700;--r:#c0281c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1511;--card:#17211b;--tx:#e8f0ea;--mu:#9fb2a5;--pr:#4cc47a;--on:#06140b;--bd:#2a382f;--g:#4cc47a;--y:#f0b429;--r:#ff6b5e}}
+:root[data-theme="dark"]{--bg:#0e1511;--card:#17211b;--tx:#e8f0ea;--mu:#9fb2a5;--pr:#4cc47a;--on:#06140b;--bd:#2a382f;--g:#4cc47a;--y:#f0b429;--r:#ff6b5e}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:#cfd9d1;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--tx)}
+#app{height:100%;max-width:430px;margin:0 auto;background:var(--bg);display:flex;flex-direction:column;position:relative;overflow:hidden}
+@media(min-width:500px){#app{height:min(900px,100%);margin-top:max(0px,calc((100% - 900px)/2));border-radius:28px;box-shadow:0 10px 40px #0004}}
+#top{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--bd);background:var(--card)}
+#top b{font-size:1.15rem;color:var(--pr)}
+main{flex:1;overflow-y:auto;padding:16px}
+.v[hidden]{display:none}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:8px 14px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--pr);outline-offset:2px}
+.pri{background:var(--pr);color:var(--on);border:0;font-weight:700}
+.lnk{border:0;background:none;color:var(--pr);padding:4px 0;min-height:44px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;margin-bottom:12px}
+h2{margin:0 0 10px}h3{margin:16px 0 8px;font-size:1rem}
+.mu{color:var(--mu);font-size:.88rem}.row{display:flex;gap:8px;align-items:center}.sp{justify-content:space-between}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+input[type=search],select{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:8px 12px;font:inherit}
+.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd);width:100%;text-align:left;border-radius:0;border-width:0 0 1px}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.78rem;font-weight:700;border:1.5px solid currentColor;white-space:nowrap}
+.g{color:var(--g)}.y{color:var(--y)}.r{color:var(--r)}
+.bar{height:8px;border-radius:6px;background:var(--bd);overflow:hidden}.bar i{display:block;height:100%;background:var(--pr)}
+.warn{border:2px solid var(--r);background:color-mix(in srgb,var(--r) 10%,var(--card));border-radius:12px;padding:10px;margin-bottom:10px;font-weight:600}
+#nav{display:flex;border-top:1px solid var(--bd);background:var(--card);padding-bottom:4px}
+#nav button{flex:1;border:0;border-radius:0;background:none;display:flex;flex-direction:column;align-items:center;font-size:.72rem;color:var(--mu);min-height:56px}
+#nav button.on{color:var(--pr);font-weight:700}
+#nav .cam{flex:0 0 64px}#nav .cam span{background:var(--pr);color:var(--on);width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:1.4rem;margin-top:-18px}
+#toast{position:absolute;left:16px;right:16px;bottom:80px;background:#222;color:#fff;padding:12px;border-radius:12px;z-index:9;text-align:center}
+#toast[hidden]{display:none}
+.prev{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;background:var(--bd);display:block}
+.box{position:relative;overflow:hidden;border-radius:14px}
+.line{position:absolute;left:0;right:0;height:4px;background:var(--pr);box-shadow:0 0 14px var(--pr);animation:sc 1.4s ease-in-out infinite alternate}
+@keyframes sc{from{top:0}to{top:calc(100% - 4px)}}
+@media(prefers-reduced-motion:reduce){.line{animation:none;top:50%}}
+.hero{text-align:center;padding:40px 8px}.logo{font-size:4rem}
+label.chk{display:flex;gap:10px;align-items:center;min-height:44px}
+label.chk input{width:22px;height:22px}
+table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{padding:6px 4px;border-bottom:1px solid var(--bd);text-align:left}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="top" hidden><b>🛡️ FreshGuard</b><button id="themeBtn" aria-label="Toggle dark or light theme" onclick="toggleTheme()">🌓</button></div>
+ <main id="main">
+  <section class="v" id="v-splash"><div class="hero"><div class="logo" aria-hidden="true">🥗</div><h1>FreshGuard</h1>
+   <p>Scan food. Understand what’s inside. Choose with confidence.</p>
+   <p class="mu">Demo app: analysis is simulated with a local ingredient database and rule-based scoring. Not real AI, not medical advice.</p>
+   <button class="pri" style="width:100%" onclick="go('home')">Get started</button><br><button class="lnk" onclick="go('about')">About &amp; disclaimer</button></div></section>
+
+  <section class="v" id="v-home" hidden></section>
+
+  <section class="v" id="v-scan" hidden>
+   <h2>Scan food</h2>
+   <div class="box"><img id="prev" class="prev" alt="Preview of selected food image (none selected yet)" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300'%3E%3Crect fill='%23c9d6cc' width='400' height='300'/%3E%3Ctext x='200' y='160' font-size='22' text-anchor='middle' fill='%23455'%3ENo image yet%3C/text%3E%3C/svg%3E"></div>
+   <div class="grid" style="margin:10px 0"><button onclick="$('#fCam').click()">📷 Camera</button><button onclick="$('#fUp').click()">🖼️ Upload</button></div>
+   <input id="fCam" type="file" accept="image/*" capture="environment" hidden>
+   <input id="fUp" type="file" accept="image/*" hidden>
+   <p class="mu" id="det">Or pick a sample product below. The photo detector is a mock: it guesses from the file name, so please confirm the food.</p>
+   <label for="sel" class="mu">Food (confirm or change)</label><select id="sel"></select><br><br>
+   <button class="pri" style="width:100%" onclick="analyseNow()">Analyse</button>
+  </section>
+
+  <section class="v" id="v-load" hidden><div class="hero"><div class="box" style="max-width:260px;margin:0 auto"><img id="lprev" class="prev" alt="Image being analysed" src=""><div class="line"></div></div>
+   <h2 id="lmsg" style="margin-top:20px">Reading label…</h2><div class="bar"><i id="lbar" style="width:0"></i></div><p class="mu">Demo analysis: simulated, not real AI.</p></div></section>
+
+  <section class="v" id="v-result" hidden></section>
+  <section class="v" id="v-history" hidden></section>
+
+  <section class="v" id="v-search" hidden>
+   <h2>Search &amp; glossary</h2>
+   <label for="q" class="mu">Food or ingredient (e.g. noodles, E621, aspartame)</label>
+   <input id="q" type="search" placeholder="Search…" oninput="renderSearch()">
+   <div id="sres" style="margin-top:12px"></div>
+   <div class="card"><h3 style="margin-top:0">⚖️ Compare two foods</h3><div class="grid"><select id="cA" aria-label="Food A"></select><select id="cB" aria-label="Food B"></select></div>
+   <button class="pri" style="width:100%;margin-top:8px" onclick="compare()">Compare</button><div id="cres" style="margin-top:10px"></div></div>
+  </section>
+
+  <section class="v" id="v-profile" hidden></section>
+
+  <section class="v" id="v-about" hidden>
+   <button class="lnk" onclick="go(prev2)">← Back</button><h2>About &amp; disclaimer</h2>
+   <div class="card"><b>Demo analysis. Not medical advice.</b><p>FreshGuard is an undergraduate project demo. There is no real AI: foods are matched by name from a small local database, and scores come from simple rules that are <b>not scientifically validated</b>. Always read real labels and consult a professional about allergies or health conditions.</p></div>
+   <div class="card"><b>Scoring formula</b><p class="mu">Start at 100. Subtract per ingredient: HIGH −12, MEDIUM −5, LOW −1 (total capped at −45). Sugar per serving: &gt;15 g −15, 8–15 g −8. Sodium: &gt;600 mg −15, 300–600 mg −8. Fat: &gt;20 g −10, 10–20 g −5. Calories &gt;300 −5. Bonus: fibre ≥3 g +5, protein ≥8 g +3. Clamp to 0–100. 70+ Safe · 40–69 Consume in Moderation · below 40 Avoid.</p></div>
+   <div class="card"><b>How it works</b><p class="mu">Everything runs in your browser. Scan history, profile and theme are saved in localStorage on your device. Nothing is uploaded.</p></div>
+  </section>
+ </main>
+ <nav id="nav" hidden aria-label="Main">
+  <button data-v="home" onclick="go('home')"><span aria-hidden="true">🏠</span>Home</button>
+  <button data-v="history" onclick="go('history')"><span aria-hidden="true">🕘</span>History</button>
+  <button class="cam" data-v="scan" onclick="go('scan')" aria-label="Scan food"><span>📷</span></button>
+  <button data-v="search" onclick="go('search')"><span aria-hidden="true">🔍</span>Search</button>
+  <button data-v="profile" onclick="go('profile')"><span aria-hidden="true">👤</span>Profile</button>
+ </nav>
+ <div id="toast" role="status" hidden></div>
+</div>
+
+<script>
+"use strict";
+/* ============ DATA (mock database; mirrors data/ingredients.json and data/foods.json) ============ */
+// id|name|code|risk(0 low,1 medium,2 high)|allergen|category|explanation
+const ING_RAW=`wheat|Wheat flour||0|gluten|Grain|Refined grain and a main source of gluten. Fine unless you have coeliac disease or gluten intolerance.
+palm|Palm oil||1||Fat|High in saturated fat; best limited as part of a balanced diet.
+salt|Salt||1||Seasoning|Too much sodium is linked to high blood pressure.
+sugar|Sugar||1||Sweetener|Added sugar gives calories without nutrients and is linked to tooth decay and weight gain.
+hfcs|High fructose corn syrup||2||Sweetener|Heavily processed sweetener; high intake is linked to metabolic problems.
+potato|Potato||0||Vegetable|A whole food; healthy unless deep-fried.
+e621|Monosodium glutamate|E621|1||Flavour enhancer|Boosts savoury taste. Some people report headaches or flushing; limit large amounts.
+e319|TBHQ|E319|2||Preservative|Synthetic antioxidant. Large doses were harmful in animal studies, so regulators cap its use.
+e102|Tartrazine|E102|2||Colour|Yellow dye linked to hyperactivity in some children and to allergic reactions.
+e110|Sunset Yellow|E110|2||Colour|Orange dye that may affect children’s behaviour; carries a warning label in the EU.
+e129|Allura Red|E129|2||Colour|Red dye linked to hyperactivity in sensitive children.
+e211|Sodium benzoate|E211|2||Preservative|Can form benzene when mixed with vitamin C and may trigger reactions in sensitive people.
+e202|Potassium sorbate|E202|0||Preservative|Common mould inhibitor, generally well tolerated.
+e250|Sodium nitrite|E250|2||Preservative|Used in cured meats; can form nitrosamines, which are linked to cancer risk.
+e150d|Caramel colour IV|E150d|1||Colour|Brown colouring; a by-product (4-MEI) is a concern at high intake.
+e951|Aspartame|E951|1||Sweetener|Artificial sweetener, unsuitable for people with phenylketonuria; debated at high intake.
+e955|Sucralose|E955|1||Sweetener|Artificial sweetener; long-term gut effects are still being studied.
+e330|Citric acid|E330|0||Acidity regulator|Acid found naturally in citrus fruit; considered safe.
+e338|Phosphoric acid|E338|1||Acidity regulator|Gives cola its tang; high intake is linked to lower bone density.
+e322|Soy lecithin|E322|0|soy|Emulsifier|Soy-derived emulsifier; a concern only for soy allergy.
+e471|Mono- and diglycerides|E471|0||Emulsifier|Fat-based emulsifier that keeps texture smooth; may be animal-derived.
+e407|Carrageenan|E407|1||Thickener|Seaweed thickener that may irritate the gut in sensitive people.
+e415|Xanthan gum|E415|0||Thickener|Plant-fermented thickener; safe at normal amounts.
+e440|Pectin|E440|0||Thickener|Fibre from fruit; safe.
+e300|Ascorbic acid|E300|0||Antioxidant|Vitamin C; safe and useful.
+e171|Titanium dioxide|E171|2||Colour|White colouring banned in EU foods since 2022 over genotoxicity concerns.
+e631|Disodium inosinate|E631|1||Flavour enhancer|Savoury flavour booster; people with gout should avoid it.
+e500|Baking soda|E500|0||Raising agent|Sodium bicarbonate; safe.
+e160b|Annatto|E160b|0||Colour|Natural orange colour; rare allergic reactions.
+milk|Milk||0|dairy|Dairy|Source of calcium and protein; a major allergen and contains lactose.
+milkp|Milk solids / whey||0|dairy|Dairy|Dairy-derived; avoid with milk allergy or lactose intolerance.
+cheese|Cheese powder||1|dairy|Dairy|Dairy flavouring, often high in salt.
+peanut|Peanuts||0|peanuts|Legume|Protein-rich but a major, sometimes severe, allergen.
+nuts|Almonds / tree nuts||0|nuts|Nut|Healthy fats but a major allergen.
+egg|Egg||0|eggs|Animal|Good protein; a common allergen.
+cocoa|Cocoa||0||Plant|Contains antioxidants; fine in moderation.
+caf|Caffeine||1||Stimulant|Stimulant; limit for children, pregnancy and sleep problems.
+flav|Artificial flavour||1||Flavouring|Undefined chemical blend; the exact substances are not disclosed.
+apple|Apple||0||Fruit|Whole fruit rich in fibre and vitamins.
+oats|Whole oats||0|gluten|Cereal|Fibre-rich; may contain gluten through cross-contact.
+water|Water||0||Base|Safe.
+yeast|Yeast||0||Culture|Used in baking; safe.
+cultures|Live cultures||0||Probiotic|Friendly bacteria that support gut health.
+juice|Fruit juice concentrate||1||Sweetener|Concentrated fruit sugar without the fibre of whole fruit.
+spice|Spices||0||Seasoning|Natural flavouring; safe for most people.
+meat|Processed chicken||1||Meat|Processed meat is best eaten occasionally.`;
+// id|name|aliases|serving|ingredient ids|cal,protein,carbs,fat,sugar,sodium(mg),fibre|diet(2 vegan,1 vegetarian,0 neither)
+const FOOD_RAW=`chips|Potato Chips (Salted)|chips,crisps,lays|30 g|potato,palm,salt,e621,e319,flav|160,2,15,10,0,250,1|2
+noodles|Instant Noodles (Masala)|noodles,maggi,ramen|70 g|wheat,palm,salt,e621,e319,spice,e330|310,6,44,12,2,1100,2|1
+cola|Cola Soft Drink|cola,coke,pepsi,soda,soft drink|330 ml|water,hfcs,e150d,e338,caf,flav,e211|140,0,35,0,35,15,0|2
+biscuits|Cream Biscuits|biscuits,cookies,oreo|40 g|wheat,sugar,palm,e322,e500,flav,cocoa|190,2,28,8,14,120,1|2
+juice|Packaged Fruit Juice|juice,fruit juice|200 ml|water,juice,sugar,e330,e202,e300,flav|110,0,27,0,25,10,0|2
+choc|Milk Chocolate Bar|chocolate,choco|40 g|sugar,cocoa,milkp,palm,e322,flav|215,3,24,12,22,50,1|1
+apple|Fresh Apple|apple,fruit|1 medium (180 g)|apple|95,1,25,0,19,2,4|2
+yogurt|Plain Yogurt|yogurt,curd,dahi|150 g|milk,cultures|90,6,7,4,7,80,0|1
+puffs|Cheese Puffs|puffs,kurkure,cheetos|30 g|potato,palm,cheese,salt,e621,e631,e110,e319,flav|160,2,16,10,1,290,0|1
+energy|Energy Drink|energy drink,redbull|250 ml|water,sugar,caf,e211,e102,e129,flav,e330|112,0,28,0,27,320,0|2
+bread|Whole Wheat Bread|bread,toast|2 slices (60 g)|wheat,water,yeast,salt,e300,e471|150,6,28,2,3,300,4|2
+pbutter|Peanut Butter|peanut butter,peanut|32 g|peanut,palm,sugar,salt|190,7,7,16,3,140,2|2
+cereal|Oat Cereal|oats,cereal,muesli|40 g|oats,sugar,salt,e300,e160b|150,4,28,2,6,95,4|2
+icecream|Vanilla Ice Cream|ice cream,icecream|100 g|milk,sugar,egg,e407,e471,flav|210,3,24,11,21,80,0|1
+sausage|Chicken Sausage|sausage,hot dog|70 g|meat,salt,e250,e621,spice,e300|180,10,3,14,1,720,0|0`;
+const ING={};ING_RAW.split("\n").forEach(l=>{const p=l.split("|");ING[p[0]]={id:p[0],name:p[1],code:p[2],risk:+p[3],al:p[4],cat:p[5],ex:p[6]}});
+const FOODS=FOOD_RAW.split("\n").map(l=>{const p=l.split("|");return{id:p[0],name:p[1],al:p[2].split(","),sv:p[3],ings:p[4].split(","),n:p[5].split(",").map(Number),d:+p[6]}});
+const FOOD=Object.fromEntries(FOODS.map(f=>[f.id,f]));
+const NL=[["Calories","kcal",2000],["Protein","g",50],["Carbs","g",275],["Fat","g",70],["Sugar","g",50],["Sodium","mg",2300],["Fibre","g",28]];
+const ALLERGENS=["gluten","dairy","peanuts","nuts","soy","eggs"],DIETS=[["vegan","Vegan"],["vegetarian","Vegetarian"],["low-sodium","Low sodium"],["diabetic","Diabetic-friendly (low sugar)"]];
+const RN=["LOW","MEDIUM","HIGH"],RC=["g","y","r"];
+
+/* ============ UTILS & STORAGE (localStorage wrapped in try/catch) ============ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const S={get(k,d){try{const v=localStorage.getItem("freshguard."+k);return v===null?d:JSON.parse(v)}catch(e){return d}},
+ set(k,v){try{localStorage.setItem("freshguard."+k,JSON.stringify(v));return true}catch(e){toast("Could not save (storage full or blocked).");return false}}};
+let tt;function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,3200)}
+
+/* ============ ANALYZER (pure logic, no DOM) ============ */
+function analyze(f){
+ const ings=f.ings.map(i=>ING[i]);let pen=0;ings.forEach(i=>pen+=[1,5,12][i.risk]);pen=Math.min(pen,45);
+ const[cal,pro,,fat,sug,sod,fib]=f.n;let s=100-pen;
+ s-=sug>15?15:sug>=8?8:0;s-=sod>600?15:sod>=300?8:0;s-=fat>20?10:fat>=10?5:0;s-=cal>300?5:0;s+=fib>=3?5:0;s+=pro>=8?3:0;
+ s=Math.max(0,Math.min(100,Math.round(s)));
+ const verdict=s>=70?"Safe":s>=40?"Consume in Moderation":"Avoid",cls=s>=70?"g":s>=40?"y":"r";
+ const allergens=[...new Set(ings.map(i=>i.al).filter(Boolean))];
+ const additives=ings.filter(i=>i.code&&i.risk>=1);
+ const p=S.get("profile",{allergies:[],diets:[]}),personal=[];
+ allergens.filter(a=>p.allergies.includes(a)).forEach(a=>personal.push(`Contains ${a}, which you marked as an allergy.`));
+ if(p.diets.includes("vegan")&&f.d<2)personal.push("Not vegan.");
+ if(p.diets.includes("vegetarian")&&f.d<1)personal.push("Not vegetarian.");
+ if(p.diets.includes("low-sodium")&&sod>=300)personal.push(`High sodium (${sod} mg) for your low-sodium diet.`);
+ if(p.diets.includes("diabetic")&&sug>=8)personal.push(`High sugar (${sug} g) for your diabetic-friendly diet.`);
+ return{f,score:s,verdict,cls,ings,allergens,additives,personal};
+}
+function findFood(q){q=q.trim().toLowerCase();if(!q)return null;return FOODS.find(f=>f.name.toLowerCase()===q||f.al.includes(q))||null}
+
+/* ============ ROUTER ============ */
+let cur="splash",prev="home",prev2="home",pending=null;
+function go(v){
+ if(v==="about")prev2=cur==="about"?prev2:cur;
+ if(v!=="result"&&v!=="about")prev=v;
+ cur=v;document.querySelectorAll(".v").forEach(e=>e.hidden=e.id!=="v-"+v);
+ $("#top").hidden=v==="splash";$("#nav").hidden=v==="splash"||v==="load";
+ document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+ ({home:renderHome,history:renderHist,search:renderSearch,profile:renderProf,scan:initScan})[v]?.();
+ $("#main").scrollTop=0;
+}
+function toggleTheme(){const t=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=t;S.set("theme",t)}
+
+/* ============ HOME ============ */
+const dot=(s,c)=>`<span class="pill ${c}">${s}</span>`;
+function histRow(h,del){const c=h.score>=70?"g":h.score>=40?"y":"r";
+ return `<div class="row"><button class="item" style="flex:1" onclick="openResult('${h.fid}',false)">${h.th?`<img src="${h.th}" alt="Scanned ${esc(h.name)}" width="44" height="44" style="border-radius:8px;object-fit:cover">`:`<span style="font-size:1.6rem" aria-hidden="true">🍽️</span>`}<span style="flex:1"><b>${esc(h.name)}</b><br><span class="mu">${new Date(h.date).toLocaleDateString()} · ${h.src}</span></span>${dot(h.score,c)}</button>${del?`<button aria-label="Delete ${esc(h.name)} from history" onclick="delHist('${h.id}')">🗑️</button>`:""}</div>`}
+function renderHome(){
+ const h=S.get("history",[]),avg=h.length?Math.round(h.reduce((a,b)=>a+b.score,0)/h.length):null;
+ $("#v-home").innerHTML=`<h2>Hello 👋</h2>
+ <div class="grid"><div class="card"><div class="mu">Average score</div><div style="font-size:2rem;font-weight:800" class="${avg===null?"":avg>=70?"g":avg>=40?"y":"r"}">${avg??"–"}</div></div><div class="card"><div class="mu">Scans</div><div style="font-size:2rem;font-weight:800">${h.length}</div></div></div>
+ <button class="pri" style="width:100%" onclick="go('scan')">📷 Quick scan</button>
+ <h3>Recent scans</h3><div class="card">${h.length?h.slice(0,4).map(x=>histRow(x,false)).join(""):`<p class="mu">No scans yet. Tap Quick scan or search for a food to get started.</p>`}</div>
+ <p class="mu">Demo analysis. Not medical advice.</p>`;
+}
+
+/* ============ SCANNER (upload/camera + mock detector) ============ */
+let img=null;
+function fillSelects(){const o=`<option value="">Choose a sample product…</option>`+FOODS.map(f=>`<option value="${f.id}">${esc(f.name)}</option>`).join("");
+ $("#sel").innerHTML=o;$("#cA").innerHTML=o;$("#cB").innerHTML=o}
+function initScan(){/* keep any existing preview */}
+function pick(file){
+ if(!file){toast("No image selected.");return}
+ if(!/^image\/(jpeg|png|webp|gif|heic|heif)$/i.test(file.type)){toast("Unsupported file. Please choose a JPG, PNG or WebP image.");return}
+ if(file.size>10e6){toast("Image is too large (max 10 MB).");return}
+ const url=URL.createObjectURL(file),im=new Image();
+ im.onerror=()=>toast("Could not read that image. Try another one.");
+ im.onload=()=>{
+  const c=document.createElement("canvas"),r=Math.min(1,96/Math.max(im.width,im.height));c.width=im.width*r;c.height=im.height*r;
+  c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+  img={th:c.toDataURL("image/jpeg",.6),url};$("#prev").src=url;$("#prev").alt="Preview of your selected food photo";
+  const nm=file.name.toLowerCase().replace(/[^a-z]/g,"");
+  let f=FOODS.find(f=>f.al.some(a=>nm.includes(a.replace(/ /g,""))));
+  const byName=!!f;if(!f)f=FOODS[file.size%FOODS.length];
+  $("#sel").value=f.id;
+  $("#det").textContent=`Mock detector guess: ${f.name}${byName?" (matched from file name)":" (random demo guess; no real AI)"}. Change it if wrong.`;
+ };im.src=url;
+}
+["#fCam","#fUp"].forEach(s=>$(s).addEventListener("change",e=>{pick(e.target.files[0]);e.target.value=""}));
+function analyseNow(){
+ const id=$("#sel").value;if(!id){toast("Please choose a sample product or upload a photo first.");return}
+ runAnalysis(id,img?"scan":"sample",img?.th||null);
+}
+function runAnalysis(id,src,th){
+ go("load");$("#lprev").src=img&&src==="scan"?img.url:`data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='150'%3E%3Crect fill='%23c9d6cc' width='200' height='150'/%3E%3Ctext x='100' y='85' font-size='40' text-anchor='middle'%3E🍽️%3C/text%3E%3C/svg%3E`;
+ const msgs=["Reading label…","Matching ingredients…","Checking additives & allergens…","Calculating score…"];let p=0;
+ const t=setInterval(()=>{p+=10;$("#lbar").style.width=p+"%";$("#lmsg").textContent=msgs[Math.min(3,Math.floor(p/26))];
+  if(p>=100){clearInterval(t);openResult(id,true,src,th)}},180);
+}
+
+/* ============ RESULT ============ */
+function openResult(id,save,src,th){
+ const f=FOOD[id];if(!f){toast("Food not found.");return}
+ const a=analyze(f);
+ if(save){const h=S.get("history",[]);h.unshift({id:String(Date.now()),fid:id,name:f.name,score:a.score,verdict:a.verdict,date:new Date().toISOString(),src:src||"search",th:th||null});S.set("history",h.slice(0,50))}
+ const C=2*Math.PI*52,tox=a.ings.filter(i=>i.risk>=1);
+ $("#v-result").innerHTML=`<button class="lnk" onclick="go(prev)">← Back</button>
+ <div class="card" style="text-align:center"><h2>${esc(f.name)}</h2>
+ <svg width="140" height="140" viewBox="0 0 120 120" role="img" aria-label="Safety score ${a.score} out of 100"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--bd)" stroke-width="10"/><circle cx="60" cy="60" r="52" fill="none" stroke="currentColor" class="${a.cls}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${a.score/100*C} ${C}" transform="rotate(-90 60 60)"/><text x="60" y="68" text-anchor="middle" font-size="30" font-weight="800" fill="currentColor" class="${a.cls}">${a.score}</text></svg>
+ <div><span class="pill ${a.cls}" style="font-size:1rem">${a.verdict}</span></div><p class="mu">Per serving: ${esc(f.sv)}</p></div>
+ ${a.personal.map(w=>`<div class="warn" role="alert">⚠️ Your profile: ${esc(w)}</div>`).join("")}
+ <h3>Ingredients</h3><div class="card">${a.ings.map(i=>`<div class="row sp" style="padding:6px 0"><span>${i.name}${i.code?` <span class="mu">(${i.code})</span>`:""}</span>${dot(RN[i.risk],RC[i.risk])}</div>`).join("")}</div>
+ <h3>Flagged additives</h3><div class="card">${a.additives.length?a.additives.map(i=>`<div>🚩 <b>${i.code}</b> ${i.name} ${dot(RN[i.risk],RC[i.risk])}</div>`).join(""):`<span class="g">✔ No risky additives found.</span>`}</div>
+ <h3>Allergens</h3><div class="card">${a.allergens.length?a.allergens.map(x=>`<span class="pill r" style="margin:2px">${x}</span>`).join(""):`<span class="g">✔ None of the tracked allergens.</span>`}</div>
+ <h3>Toxicity awareness</h3><div class="card">${tox.length?tox.map(i=>`<p style="margin:0 0 10px"><b>${i.name}</b>: ${i.ex}</p>`).join(""):`No ingredient concerns in this demo database.`}</div>
+ <h3>Nutrition (per serving)</h3><div class="card"><table><tr><th>Nutrient</th><th>Amount</th><th>% daily*</th></tr>${NL.map((n,k)=>{const pc=Math.round(f.n[k]/n[2]*100);return`<tr><td>${n[0]}</td><td>${f.n[k]} ${n[1]}</td><td style="width:38%"><div class="bar" role="img" aria-label="${pc} percent of daily reference"><i style="width:${Math.min(100,pc)}%"></i></div></td></tr>`}).join("")}</table><p class="mu">*Rough reference values, for education only.</p></div>
+ <p class="mu"><b>Demo analysis. Not medical advice.</b> Scores come from simple rules, not real AI.</p>`;
+ go("result");
+}
+
+/* ============ HISTORY ============ */
+let clr=false;
+function renderHist(){
+ const h=S.get("history",[]);clr=false;
+ $("#v-history").innerHTML=`<h2>Scan history</h2>${h.length?`<div class="card">${h.map(x=>histRow(x,true)).join("")}</div><button style="width:100%" id="clr" onclick="clearHist()">Clear all history</button>`:`<div class="card"><p>Your history is empty.</p><button class="pri" onclick="go('scan')">Scan your first food</button></div>`}`;
+}
+function delHist(id){S.set("history",S.get("history",[]).filter(x=>x.id!==id));renderHist();toast("Entry deleted.")}
+function clearHist(){if(!clr){clr=true;$("#clr").textContent="Tap again to confirm";return}S.set("history",[]);renderHist();toast("History cleared.")}
+
+/* ============ SEARCH, GLOSSARY, COMPARE ============ */
+function renderSearch(){
+ const q=$("#q").value.trim().toLowerCase();
+ const fs=FOODS.filter(f=>!q||f.name.toLowerCase().includes(q)||f.al.some(a=>a.includes(q))||f.ings.some(i=>ING[i].name.toLowerCase().includes(q)));
+ const is=Object.values(ING).filter(i=>!q||i.name.toLowerCase().includes(q)||i.code.toLowerCase()===q||i.cat.toLowerCase().includes(q));
+ $("#sres").innerHTML=(!fs.length&&!is.length)?`<div class="card">No match for “${esc(q)}”. Try: noodles, apple, cola, E621 or aspartame.</div>`:
+ `${fs.length?`<h3>Foods</h3><div class="card">${fs.map(f=>`<button class="item" onclick="openResult('${f.id}',true,'search')"><span style="flex:1">${esc(f.name)}</span><span class="mu">Analyse ›</span></button>`).join("")}</div>`:""}
+ ${is.length?`<h3>Ingredient glossary</h3>${is.map(i=>`<div class="card"><div class="row sp"><b>${i.name}${i.code?` (${i.code})`:""}</b>${dot(RN[i.risk],RC[i.risk])}</div><div class="mu">${i.cat}${i.al?" · allergen: "+i.al:""}</div><div>${i.ex}</div></div>`).join("")}`:""}`;
+}
+function compare(){
+ const a=FOOD[$("#cA").value],b=FOOD[$("#cB").value];
+ if(!a||!b){toast("Select two foods to compare.");return}
+ if(a===b){toast("Please pick two different foods.");return}
+ const x=analyze(a),y=analyze(b);
+ const win=x.score===y.score?"It’s a tie":(x.score>y.score?a.name:b.name)+" scores higher";
+ $("#cres").innerHTML=`<table><tr><th></th><th>${esc(a.name)}</th><th>${esc(b.name)}</th></tr>
+ <tr><td>Score</td><td class="${x.cls}"><b>${x.score}</b></td><td class="${y.cls}"><b>${y.score}</b></td></tr>
+ <tr><td>Verdict</td><td>${x.verdict}</td><td>${y.verdict}</td></tr>
+ <tr><td>Risky additives</td><td>${x.additives.length}</td><td>${y.additives.length}</td></tr>
+ <tr><td>Allergens</td><td>${x.allergens.join(", ")||"none"}</td><td>${y.allergens.join(", ")||"none"}</td></tr>
+ ${NL.map((n,k)=>`<tr><td>${n[0]} (${n[1]})</td><td>${a.n[k]}</td><td>${b.n[k]}</td></tr>`).join("")}</table><p><b>🏆 ${esc(win)}.</b></p>`;
+}
+
+/* ============ PROFILE ============ */
+function renderProf(){
+ const p=S.get("profile",{allergies:[],diets:[]});
+ $("#v-profile").innerHTML=`<h2>Your profile</h2><div class="card"><b>Allergies</b>${ALLERGENS.map(a=>`<label class="chk"><input type="checkbox" data-k="allergies" value="${a}" ${p.allergies.includes(a)?"checked":""}> ${a[0].toUpperCase()+a.slice(1)}</label>`).join("")}</div>
+ <div class="card"><b>Dietary preferences</b>${DIETS.map(d=>`<label class="chk"><input type="checkbox" data-k="diets" value="${d[0]}" ${p.diets.includes(d[0])?"checked":""}> ${d[1]}</label>`).join("")}</div>
+ <p class="mu">Saved automatically on this device. Results will highlight matching warnings.</p>
+ <button style="width:100%;margin-bottom:8px" onclick="toggleTheme()">🌓 Switch dark / light theme</button>
+ <button style="width:100%" onclick="go('about')">ℹ️ About &amp; disclaimer</button>`;
+ document.querySelectorAll("#v-profile input").forEach(c=>c.onchange=()=>{
+  const n={allergies:[],diets:[]};document.querySelectorAll("#v-profile input:checked").forEach(i=>n[i.dataset.k].push(i.value));
+  if(S.set("profile",n))toast("Profile saved.");
+ });
+}
+
+/* ============ STARTUP ============ */
+document.documentElement.dataset.theme=S.get("theme",matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+fillSelects();
+</script>
+</body>
+</html>
